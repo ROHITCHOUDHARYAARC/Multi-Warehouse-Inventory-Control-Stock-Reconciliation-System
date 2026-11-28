@@ -1,0 +1,242 @@
+{
+  "info": {
+    "name": "Inventory API consumer contract",
+    "description": "HTTP and response-shape contract for category CRUD, authentication and error responses. Run only against an isolated test backend.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:18082"
+    },
+    {
+      "key": "email",
+      "value": "admin@inventory.local"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "categoryName",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Reject unauthenticated category request",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP status 401', () => pm.response.to.have.status(401));",
+              "pm.test('Response matches consumer JSON schema', () => pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"success\",\"message\",\"errorCode\",\"path\",\"timestamp\"],\"properties\":{\"success\":{\"type\":\"boolean\",\"enum\":[false]},\"message\":{\"type\":\"string\"},\"errorCode\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"string\"}}}));",
+              "pm.test('Authentication error code is stable', () => pm.expect(pm.response.json().errorCode).to.eql('UNAUTHENTICATED'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/categories",
+        "header": []
+      }
+    },
+    {
+      "name": "Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response matches consumer JSON schema', () => pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"success\",\"message\",\"data\",\"timestamp\"],\"properties\":{\"success\":{\"type\":\"boolean\",\"enum\":[true]},\"message\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"string\"},\"data\":{\"type\":\"object\",\"required\":[\"accessToken\",\"tokenType\",\"expiresIn\",\"user\"],\"properties\":{\"accessToken\":{\"type\":\"string\",\"minLength\":1},\"tokenType\":{\"type\":\"string\",\"enum\":[\"Bearer\"]},\"expiresIn\":{\"type\":\"number\",\"minimum\":1},\"user\":{\"type\":\"object\",\"required\":[\"id\",\"email\"]}}}}}));",
+              "if (pm.response.code === 200) pm.collectionVariables.set('accessToken', pm.response.json().data.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}"
+        }
+      }
+    },
+    {
+      "name": "Reject invalid category",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP status 400', () => pm.response.to.have.status(400));",
+              "pm.test('Response matches consumer JSON schema', () => pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"success\",\"message\",\"errorCode\",\"path\",\"timestamp\"],\"properties\":{\"success\":{\"type\":\"boolean\",\"enum\":[false]},\"message\":{\"type\":\"string\"},\"errorCode\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"string\"}}}));",
+              "pm.test('Validation error code is stable', () => pm.expect(pm.response.json().errorCode).to.eql('VALIDATION_ERROR'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/categories",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"\"}"
+        }
+      }
+    },
+    {
+      "name": "Create category",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.collectionVariables.set('categoryName', 'Contract ' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response matches consumer JSON schema', () => pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"success\",\"message\",\"data\",\"timestamp\"],\"properties\":{\"success\":{\"type\":\"boolean\",\"enum\":[true]},\"message\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"string\"},\"data\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"status\"],\"properties\":{\"id\":{\"type\":\"string\",\"pattern\":\"^[0-9a-fA-F-]{36}$\"},\"name\":{\"type\":\"string\",\"minLength\":1},\"status\":{\"type\":\"string\",\"enum\":[\"ACTIVE\",\"INACTIVE\"]}}}}}));",
+              "if (pm.response.code === 200) pm.collectionVariables.set('categoryId', pm.response.json().data.id);",
+              "pm.test('Created record is active', () => pm.expect(pm.response.json().data.status).to.eql('ACTIVE'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/categories",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"{{categoryName}}\",\"description\":\"Contract test\"}"
+        }
+      }
+    },
+    {
+      "name": "Read category",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response matches consumer JSON schema', () => pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"success\",\"message\",\"data\",\"timestamp\"],\"properties\":{\"success\":{\"type\":\"boolean\",\"enum\":[true]},\"message\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"string\"},\"data\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"status\"],\"properties\":{\"id\":{\"type\":\"string\",\"pattern\":\"^[0-9a-fA-F-]{36}$\"},\"name\":{\"type\":\"string\",\"minLength\":1},\"status\":{\"type\":\"string\",\"enum\":[\"ACTIVE\",\"INACTIVE\"]}}}}}));",
+              "pm.test('Read returns the requested ID', () => pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get('categoryId')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Update category",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response matches consumer JSON schema', () => pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"success\",\"message\",\"data\",\"timestamp\"],\"properties\":{\"success\":{\"type\":\"boolean\",\"enum\":[true]},\"message\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"string\"},\"data\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"status\"],\"properties\":{\"id\":{\"type\":\"string\",\"pattern\":\"^[0-9a-fA-F-]{36}$\"},\"name\":{\"type\":\"string\",\"minLength\":1},\"status\":{\"type\":\"string\",\"enum\":[\"ACTIVE\",\"INACTIVE\"]}}}}}));",
+              "pm.test('Update returns the new name', () => pm.expect(pm.response.json().data.name).to.eql(pm.collectionVariables.get('categoryName') + ' updated'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"{{categoryName}} updated\",\"description\":\"Contract update\"}"
+        }
+      }
+    },
+    {
+      "name": "Soft delete category",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response matches consumer JSON schema', () => pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"success\",\"message\",\"data\",\"timestamp\"],\"properties\":{\"success\":{\"type\":\"boolean\",\"enum\":[true]},\"message\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"string\"},\"data\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"status\"],\"properties\":{\"id\":{\"type\":\"string\",\"pattern\":\"^[0-9a-fA-F-]{36}$\"},\"name\":{\"type\":\"string\",\"minLength\":1},\"status\":{\"type\":\"string\",\"enum\":[\"ACTIVE\",\"INACTIVE\"]}}}}}));",
+              "pm.test('Delete returns inactive status', () => pm.expect(pm.response.json().data.status).to.eql('INACTIVE'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      }
+    }
+  ]
+}

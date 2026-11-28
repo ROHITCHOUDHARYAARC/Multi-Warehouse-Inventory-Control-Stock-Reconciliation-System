@@ -13,6 +13,7 @@ database/  PostgreSQL
 See [the architecture document](docs/ARCHITECTURE.md) for component and event-flow diagrams.
 See [the problem analysis and requirements specification](docs/REQUIREMENTS_SPECIFICATION.md) for the review rubric evidence.
 See the [full-marks implementation and demonstration guide](docs/FULL_MARKS_IMPLEMENTATION_GUIDE.md) for the evaluator walkthrough.
+See the [testing review guide](docs/TESTING_REVIEW.md) for unit, isolated PostgreSQL integration, and Postman API contract tests.
 
 ## Prerequisites
 
