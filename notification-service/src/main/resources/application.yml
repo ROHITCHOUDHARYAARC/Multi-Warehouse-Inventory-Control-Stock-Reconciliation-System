@@ -3,3 +3,13 @@ server.port: ${SERVER_PORT:8085}
 eureka.client.service-url.defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}
 eureka.instance.prefer-ip-address: true
 management.endpoints.web.exposure.include: health,info
+app.kafka.enabled: ${KAFKA_EVENTS_ENABLED:false}
+spring.kafka.bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+spring.kafka.consumer.group-id: notification-service
+spring.kafka.consumer.auto-offset-reset: earliest
+spring.kafka.consumer.key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.consumer.value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+spring.datasource.url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5433/notification_db}
+spring.datasource.username: ${NOTIFICATION_DB_USERNAME:notification_app}
+spring.datasource.password: ${NOTIFICATION_DB_PASSWORD:}
+spring.sql.init.mode: always

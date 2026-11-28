@@ -1,0 +1,17 @@
+services:
+  backend-review-replica:
+    build: ./backend
+    depends_on:
+      postgres: { condition: service_healthy }
+      config-server: { condition: service_started }
+      discovery-server: { condition: service_started }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/multi_warehouse_inventory_db
+      DB_USERNAME: inventory_app
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
+      KAFKA_EVENTS_ENABLED: "true"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    expose: ["8081"]

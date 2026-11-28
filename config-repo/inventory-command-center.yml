@@ -1,0 +1,2 @@
+management.endpoints.web.exposure.include: health,info
+app.events.kafka-enabled: ${KAFKA_EVENTS_ENABLED:false}

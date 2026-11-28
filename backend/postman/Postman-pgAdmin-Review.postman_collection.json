@@ -1,0 +1,52 @@
+{
+  "info": {
+    "name": "Inventory review - Postman and PostgreSQL",
+    "description": "Runs a category CRUD demonstration through the gateway. Set email and password collection variables locally, run Login, then run the CRUD requests in order. Delete is a soft delete. The password and token should remain in Postman's local values, not in exported collections.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8082"},
+    {"key": "email", "value": "admin@inventory.local"},
+    {"key": "password", "value": ""},
+    {"key": "accessToken", "value": ""},
+    {"key": "categoryId", "value": ""},
+    {"key": "categoryName", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "1. Login - save JWT",
+      "event": [{"listen":"test","script":{"exec":[
+        "pm.test('Login succeeded', () => pm.response.to.have.status(200));",
+        "if (pm.response.code === 200) { const token = pm.response.json().data.accessToken; pm.test('Access token returned', () => pm.expect(token).to.be.a('string').and.not.empty); pm.collectionVariables.set('accessToken', token); }"
+      ]}}],
+      "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"},"url":"{{baseUrl}}/api/v1/auth/login"}
+    },
+    {
+      "name": "2. Create category",
+      "event": [
+        {"listen":"prerequest","script":{"exec":["pm.collectionVariables.set('categoryName', 'Faculty demo ' + Date.now());"]}},
+        {"listen":"test","script":{"exec":[
+          "pm.test('Category created', () => pm.response.to.have.status(200));",
+          "if (pm.response.code === 200) { const data = pm.response.json().data; pm.test('Category ID returned', () => pm.expect(data.id).to.be.a('string').and.not.empty); pm.collectionVariables.set('categoryId', data.id); }"
+        ]}}
+      ],
+      "request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{accessToken}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"{{categoryName}}\",\n  \"description\": \"Postman and pgAdmin review demonstration\"\n}"},"url":"{{baseUrl}}/api/v1/categories"}
+    },
+    {
+      "name":"3. Read category",
+      "event":[{"listen":"test","script":{"exec":["pm.test('Saved category can be read', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get('categoryId')); });"]}}],
+      "request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{accessToken}}"}],"url":"{{baseUrl}}/api/v1/categories/{{categoryId}}"}
+    },
+    {
+      "name":"4. Update category",
+      "event":[{"listen":"test","script":{"exec":["pm.test('Category updated', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.name).to.eql(pm.collectionVariables.get('categoryName') + ' updated'); });"]}}],
+      "request":{"method":"PUT","header":[{"key":"Authorization","value":"Bearer {{accessToken}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"{{categoryName}} updated\",\n  \"description\": \"Updated using Postman\"\n}"},"url":"{{baseUrl}}/api/v1/categories/{{categoryId}}"}
+    },
+    {
+      "name":"5. Delete category - soft delete",
+      "event":[{"listen":"test","script":{"exec":["pm.test('Category is inactive', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.status).to.eql('INACTIVE'); });"]}}],
+      "request":{"method":"DELETE","header":[{"key":"Authorization","value":"Bearer {{accessToken}}"}],"url":"{{baseUrl}}/api/v1/categories/{{categoryId}}"}
+    },
+    {"name":"6. Gateway health - run repeatedly","request":{"method":"GET","url":"{{baseUrl}}/api/v1/health"}}
+  ]
+}

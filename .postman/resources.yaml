@@ -1,0 +1,11 @@
+# Use this workspace to collaborate
+workspace:
+  id: a6f3a661-bf6e-4aa7-8cfe-3f3a09a74a25
+
+localResources:
+  collections:
+    - ../backend/postman/Inventory-Alerts-Audit-Part-9.postman_collection.json
+    - ../backend/postman/Inventory-Command-Center-Part-3.postman_collection.json
+    - ../backend/postman/Multi-Warehouse Inventory System.postman_collection.json
+    - ../backend/postman/Postman-pgAdmin-Review.postman_collection.json
+    - ../backend/postman/Reviewer-Microservices-Demo.postman_collection.json

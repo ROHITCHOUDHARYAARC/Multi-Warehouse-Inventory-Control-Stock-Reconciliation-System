@@ -12,6 +12,7 @@ database/  PostgreSQL
 
 See [the architecture document](docs/ARCHITECTURE.md) for component and event-flow diagrams.
 See [the problem analysis and requirements specification](docs/REQUIREMENTS_SPECIFICATION.md) for the review rubric evidence.
+See the [full-marks implementation and demonstration guide](docs/FULL_MARKS_IMPLEMENTATION_GUIDE.md) for the evaluator walkthrough.
 
 ## Prerequisites
 
@@ -63,6 +64,7 @@ The current frontend does not define `lint` or `test` scripts, so those commands
 - OpenAPI JSON: `/v3/api-docs`
 - Postman collections: `backend/postman/`
 - Login: `POST /api/v1/auth/login`
+- CRUD resources: warehouses/zones, products, categories, suppliers, users, and transfers expose authenticated create, read, update, and soft-delete/status operations.
 
 ## Service architecture and Postman review
 
@@ -70,7 +72,7 @@ The current application is a modular monolith, with planned service boundaries f
 
 For a reviewer demonstration, import `backend/postman/Reviewer-Microservices-Demo.postman_collection.json` into Postman. The Login request saves the returned JWT and the remaining requests demonstrate the Identity, Catalog, Inventory, Transfer, Notification, and Audit API boundaries. See [the exact Postman demonstration sequence](docs/POSTMAN_REVIEW_DEMO.md).
 
-The runnable discovery/gateway setup is in [the Eureka and API Gateway run guide](docs/RUN_EUREKA_AND_GATEWAY.md). It runs `discovery-server` (Eureka), `api-gateway`, and the existing inventory backend as independently running applications.
+The runnable discovery/gateway setup is in [the Eureka and API Gateway run guide](docs/RUN_EUREKA_AND_GATEWAY.md). It runs `discovery-server` (Eureka), `api-gateway`, and the inventory backend as independently running applications. The Compose guide also demonstrates two backend replicas behind the `lb://inventory-command-center` route.
 
 ## 3D warehouse
 
@@ -89,7 +91,7 @@ Back up with `pg_dump -Fc -d <database> -f inventory.backup`. For a disposable d
 
 ## Security
 
-Passwords use BCrypt and are not returned by APIs. JWT signing keys are environment-only; CORS uses an explicit configured origin. Authorization is permission-based, with additional warehouse checks in operational services. Error responses are standardized and avoid exposing stack traces.
+Passwords use BCrypt and are not returned by APIs. JWT signing keys are environment-only, tokens are issuer-checked and time-limited, and invalid/expired tokens are rejected by the backend. CORS uses an explicit configured origin. Authorization is permission-based, with additional warehouse checks in operational services. Error responses are standardized and avoid exposing stack traces.
 
 ## Known limitations
 

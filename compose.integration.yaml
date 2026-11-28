@@ -1,0 +1,27 @@
+services:
+  integration-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: integration_db
+      POSTGRES_USER: inventory_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory_app -d integration_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  integration-backend:
+    image: inventory-review-candidate:latest
+    depends_on:
+      integration-db: { condition: service_healthy }
+      kafka: { condition: service_started }
+    environment:
+      DB_URL: jdbc:postgresql://integration-db:5432/integration_db
+      DB_USERNAME: inventory_app
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      EUREKA_CLIENT_ENABLED: "false"
+      CONFIG_SERVER_URL: http://config-server:8888
+      KAFKA_EVENTS_ENABLED: "true"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports: ["127.0.0.1:18081:8081"]

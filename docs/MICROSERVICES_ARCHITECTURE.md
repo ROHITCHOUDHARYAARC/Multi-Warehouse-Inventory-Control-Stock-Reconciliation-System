@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-The checked-in application is a **modular monolith**: one Spring Boot deployment owns all business modules and one PostgreSQL schema. It must be described this way during the review. Calling the current source a microservice system would be inaccurate.
+The main inventory application is a **modular monolith**: one Spring Boot deployment owns authentication, catalog, inventory and transfer business modules and one PostgreSQL schema. The gateway, discovery server, config server and notification event processor run separately. The notification processor maintains its own database projection of stock events; it does not yet replace the monolith's notification workflows. This is a partial migration, not a complete database-per-service architecture.
 
 ## Target service boundaries
 
@@ -15,7 +15,7 @@ The code is organised by the following business capabilities, which are the prop
 | Identity Service (extraction shell) | 8082 | Future users, roles, permissions, JWT authentication | `/api/v1/auth`, `/api/v1/users`, `/api/v1/roles` |
 | Catalog Service (extraction shell) | 8083 | Future warehouses, zones, categories, suppliers, products | `/api/v1/warehouses`, `/api/v1/products`, `/api/v1/categories`, `/api/v1/suppliers` |
 | Transfer Service | 8084 | Inter-warehouse transfer workflow | `/api/v1/transfers` |
-| Notification Service (extraction shell) | 8085 | Future alerts, notification preferences and notifications | `/api/v1/alerts`, `/api/v1/notifications` |
+| Notification Service (partial extraction) | 8085 | Consumes stock events and persists an independent attention projection; user-facing alerts remain in the monolith | Internal Kafka consumer |
 | Audit Service | 8086 | Append-only audit records | `/api/v1/audit` |
 
 Each service gets its own PostgreSQL database in the final deployment (`identity_db`, `catalog_db`, `inventory_db`, `transfer_db`, `notification_db`, and `audit_db`). Services do not directly query another service's tables.

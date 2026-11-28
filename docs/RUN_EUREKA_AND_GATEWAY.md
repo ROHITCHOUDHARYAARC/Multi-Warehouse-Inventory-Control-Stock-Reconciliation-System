@@ -59,3 +59,19 @@ After they start, Eureka displays `IDENTITY-SERVICE`, `CATALOG-SERVICE`, `TRANSF
 In Postman set `baseUrl` to `http://localhost:8080`, then send `GET {{baseUrl}}/api/v1/health`. The request enters API Gateway, uses Eureka service discovery to find `INVENTORY-COMMAND-CENTER`, and returns the backend health response.
 
 The gateway is intentionally the only public API endpoint. Do not call the inventory service directly on port 8081 during the demonstration.
+
+## Demonstrate load balancing with Docker Compose
+
+The backend service is intentionally not published to the host. Start two backend instances behind the gateway:
+
+```powershell
+docker compose up --build --scale backend=2
+```
+
+Open `http://localhost:8761` and confirm that two `INVENTORY-COMMAND-CENTER` instances are registered. Send the following request several times through the gateway; the `data.instanceId` value should vary between backend instances:
+
+```powershell
+curl http://localhost:8080/api/v1/health
+```
+
+The gateway route uses `lb://inventory-command-center`, so Eureka service discovery and Spring Cloud LoadBalancer select a registered backend instance for each request.

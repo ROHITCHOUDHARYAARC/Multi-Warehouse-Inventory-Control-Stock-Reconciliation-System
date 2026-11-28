@@ -1,0 +1,14 @@
+services:
+  gateway:
+    ports: !override
+      - '8082:8080'
+  backend:
+    ports:
+      - '8083:8081'
+  pgadmin-database-proxy:
+    image: alpine/socat:latest
+    command: ["TCP-LISTEN:5432,fork,reuseaddr", "TCP:postgres:5432"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports:
+      - '127.0.0.1:15432:5432'

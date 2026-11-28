@@ -1,6 +1,6 @@
 package com.rohit.inventory.security;
 
-import io.jsonwebtoken.Claims; import io.jsonwebtoken.Jwts; import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.Claims; import io.jsonwebtoken.Jwts; import io.jsonwebtoken.MalformedJwtException; import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets; import java.time.Instant; import java.util.Collection; import java.util.Date; import java.util.List; import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value; import org.springframework.security.core.GrantedAuthority; import org.springframework.stereotype.Service;
@@ -17,6 +17,13 @@ public class JwtService {
         Instant now = Instant.now(); List<String> roles = authorities.stream().map(GrantedAuthority::getAuthority).filter(a -> a.startsWith("ROLE_")).map(a -> a.substring(5)).sorted().toList();
         return Jwts.builder().subject(email).claim("userId", userId.toString()).claim("roles", roles).issuer(issuer).issuedAt(Date.from(now)).expiration(Date.from(now.plusSeconds(expirationSeconds))).signWith(key).compact();
     }
-    public Claims parse(String token) { return Jwts.parser().verifyWith(key).requireIssuer(issuer).build().parseSignedClaims(token).getPayload(); }
+    public Claims parse(String token) {
+        Claims claims = Jwts.parser().verifyWith(key).requireIssuer(issuer).build().parseSignedClaims(token).getPayload();
+        if (claims.getExpiration() == null || claims.getIssuedAt() == null || claims.getSubject() == null || claims.getSubject().isBlank())
+            throw new MalformedJwtException("Token is missing required claims");
+        try { UUID.fromString(claims.get("userId", String.class)); }
+        catch (RuntimeException ex) { throw new MalformedJwtException("Token has an invalid user ID", ex); }
+        return claims;
+    }
     public long expirationSeconds() { return expirationSeconds; }
 }
